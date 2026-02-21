@@ -1,5 +1,5 @@
 //
-//  CustomCalendar.swift
+//  VVSCustomizableCalendar.swift
 //  Calendar
 //
 //  Created by Vishal on 9/10/15.
@@ -9,144 +9,128 @@
 import UIKit
 
 protocol CustomizableCalendarDelegate {
-    
-    //It is triggered whenever the month changes. You can retrieve the previous state month and year and the present state month and year.
-    func calendar(calendar: CustomizableCalendar, monthChange: monthYearStructure)
-    
-    //It is triggered whenever a "touchUp Inside" event occurs on any day. You can retrieve the date corresponding to the tap.
-    func calendar(calendar: CustomizableCalendar, didSelectDay: NSDate, formattedDateString: String)
+    func calendar(_ calendar: CustomizableCalendar, monthChange: MonthYearStructure)
+    func calendar(_ calendar: CustomizableCalendar, didSelectDay: Date, formattedDateString: String)
 }
 
 protocol CustomizableCalendarDataSource {
-    
-    //Pass along an array of dates and the highlight Image
-    func eventDetails(calendar: CustomizableCalendar) -> [eventHighlightStruct]
-    
-    //Format for the date that needs to be returned
-    func dateFormatRequired(calendar: CustomizableCalendar) -> String
-    
-    //Range of dates for continuous blocked state in calendar
-    func continuousEvent(calendar: CustomizableCalendar) -> [continuousEventStruct]
+    func eventDetails(_ calendar: CustomizableCalendar) -> [EventHighlightStruct]
+    func dateFormatRequired(_ calendar: CustomizableCalendar) -> String
+    func continuousEvent(_ calendar: CustomizableCalendar) -> [ContinuousEventStruct]
 }
 
 struct DefaultCalendarProperties {
-    
+
     let presentYearSectionIndex = 10
-    
-    var calendarBackgroundColor = UIColor(red:23.0/255, green:23.0/255, blue:23.0/255, alpha:1)
-    var dateColor = UIColor.whiteColor()
-    var dateHighlightedColor = UIColor.grayColor()
-    var todayColor = UIColor(red:25/255, green:214/255, blue:189/255, alpha:1.0)
-    var todayHighlightedColor = UIColor(red:25/255, green:214/255, blue:189/255, alpha:1.0)
+
+    var calendarBackgroundColor = UIColor(red: 23.0/255.0, green: 23.0/255.0, blue: 23.0/255.0, alpha: 1)
+    var dateColor = UIColor.white
+    var dateHighlightedColor = UIColor.gray
+    var todayColor = UIColor(red: 25.0/255.0, green: 214.0/255.0, blue: 189.0/255.0, alpha: 1.0)
+    var todayHighlightedColor = UIColor(red: 25.0/255.0, green: 214.0/255.0, blue: 189.0/255.0, alpha: 1.0)
     var separatorColor = UIColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 0.5)
     var daysOfWeekColor = UIColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
-    var continuousEventColor = UIColor(red: 96.0/255, green: 96.0/255, blue: 96.0/255, alpha:1)
-    var continuousEventTextColor = UIColor(red: 25.0/255, green: 24.0/255, blue: 25.0/255, alpha: 1.0)
-    var eventColor = UIColor(red: 10.0/100, green: 84.0/100, blue: 74.0/100, alpha: 1.0)
-    var cancelledEventColor = UIColor(red: 255.0/255, green: 59.0/255, blue: 95.0/255, alpha: 1.0)
-    var pastDateColor = UIColor(red: 109.0/255, green: 109.0/255, blue: 109.0/255, alpha: 1.0)
-    var selectedDateColor = UIColor(red: 25.0/100, green: 24.0/100, blue: 25.0/100, alpha: 1.0)
-    
+    var continuousEventColor = UIColor(red: 96.0/255.0, green: 96.0/255.0, blue: 96.0/255.0, alpha: 1)
+    var continuousEventTextColor = UIColor(red: 25.0/255.0, green: 24.0/255.0, blue: 25.0/255.0, alpha: 1.0)
+    var eventColor = UIColor(red: 10.0/100.0, green: 84.0/100.0, blue: 74.0/100.0, alpha: 1.0)
+    var cancelledEventColor = UIColor(red: 255.0/255.0, green: 59.0/255.0, blue: 95.0/255.0, alpha: 1.0)
+    var pastDateColor = UIColor(red: 109.0/255.0, green: 109.0/255.0, blue: 109.0/255.0, alpha: 1.0)
+    var selectedDateColor = UIColor(red: 25.0/100.0, green: 24.0/100.0, blue: 25.0/100.0, alpha: 1.0)
+
     var eventCircleWidth: CGFloat = 1
     var eventFitScale: CGFloat = 0.6
     var selectedDate: DateStructure?
-    
-    var dateFont = defaultFontForCalendar
-    var dayOfWeekFont = defaultFontForCalendar
-    var dayFormat: daysOfWeekFormat = daysOfWeekFormat.SingleLetter
+
+    var dateFont: UIFont? = defaultFontForCalendar
+    var dayOfWeekFont: UIFont? = defaultFontForCalendar
+    var dayFormat: DaysOfWeekFormat = .singleLetter
     var needSeparator = false
-    
-    let threeLetterDays = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
-    let singleLetterDays = ["S","M","T","W","T","F","S"]
+
+    let threeLetterDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    let singleLetterDays = ["S", "M", "T", "W", "T", "F", "S"]
 }
 
 class CustomizableCalendar: UIView {
-    
+
     let eventsModel = CalendarEventsModel()
-    
+
     var defaultCalendarProperties = DefaultCalendarProperties()
-    var events = CalendarEventsModel()
     var dateFormat = String()
-    
-    var calendarTarget : NSObject!
-    var delegate : CustomizableCalendarDelegate?
-    var dataSource : CustomizableCalendarDataSource?
-    
-    var monthsInMemory = [UIView]()
-    var monthsArray = [DateStructure]()
+
+    var delegate: CustomizableCalendarDelegate?
+    var dataSource: CustomizableCalendarDataSource?
+
     var cellItemSize = CGSize()
-    
+
     var date = DateStructure(day: 0, month: 0, year: 0)
-    
+
     var calendarFrame = defaultFrameForCalendar
     var fullFrame: CGRect!
-    
+
     let calendarMonthCellIdentifier = "CalendarMonthCell"
-    
-    var calendarCollectionView : UICollectionView!
-    var calendarDirection : UICollectionViewScrollDirection = .Vertical
-    var previousPoint : CGPoint!
-    
-    var presentMonth = Int()
-    
+
+    var calendarCollectionView: UICollectionView!
+    var calendarDirection: UICollectionView.ScrollDirection = .vertical
+    var previousPoint: CGPoint!
+
     var selectedDate: DateStructure?
-    var calendarType : CalendarType!
+    var calendarType: CalendarType!
     var isEditable = false
     var lastMonth: DateStructure?
-    var lastIndexPath: NSIndexPath!
+    var lastIndexPath: IndexPath!
+
+    private var isSetUp = false
+
     var centerPoint: CGPoint {
-        return CGPoint(x: calendarCollectionView.frame.width/2, y: calendarCollectionView.frame.height/2)
+        return CGPoint(x: calendarCollectionView.frame.width / 2, y: calendarCollectionView.frame.height / 2)
     }
-    
-    //MARK: - Initializers
-    
+
+    // MARK: - Initializers
+
     init(frame: CGRect, calendarType: CalendarType) {
         super.init(frame: frame)
         let layout = UICollectionViewFlowLayout()
-        
+
         self.calendarType = calendarType
         var calendarCollectionViewFrame = CGRect()
-        if calendarType == CalendarType.ElaborateVertical {
+        if calendarType == .elaborateVertical {
             layout.sectionInset = UIEdgeInsets(top: 10, left: 0, bottom: 0, right: 0)
             fullFrame = frame
-            calendarFrame = CGRect(x: 0, y: 0, width: fullFrame.width, height: fullFrame.width*6.0/7.0)
-            calendarDirection = .Vertical
-            cellItemSize = CGSize(width: fullFrame.width, height: fullFrame.width*6.0/7.0)
+            calendarFrame = CGRect(x: 0, y: 0, width: fullFrame.width, height: fullFrame.width * 6.0 / 7.0)
+            calendarDirection = .vertical
+            cellItemSize = CGSize(width: fullFrame.width, height: fullFrame.width * 6.0 / 7.0)
             layout.itemSize = cellItemSize
             layout.minimumInteritemSpacing = 20.0
             layout.minimumLineSpacing = 20.0
-            calendarCollectionViewFrame = CGRect(x: 0, y: self.frame.size.height/13.0, width: fullFrame.width, height: fullFrame.height - self.frame.size.height/13.0)
-        }
-        else if calendarType == CalendarType.SimpleHorizontal {
+            calendarCollectionViewFrame = CGRect(x: 0, y: self.frame.size.height / 13.0, width: fullFrame.width, height: fullFrame.height - self.frame.size.height / 13.0)
+        } else if calendarType == .simpleHorizontal {
             fullFrame = frame
             calendarFrame = frame
-            calendarDirection = .Horizontal
+            calendarDirection = .horizontal
             cellItemSize = calendarFrame.size
             layout.itemSize = cellItemSize
             layout.minimumInteritemSpacing = 0
             layout.minimumLineSpacing = 0
             calendarCollectionViewFrame = CGRect(x: 0, y: 0, width: fullFrame.width, height: fullFrame.height)
-        }
-        else if calendarType == CalendarType.CalendarFeed {
+        } else if calendarType == .calendarFeed {
             fullFrame = frame
             calendarFrame = frame
-            calendarDirection = .Horizontal
+            calendarDirection = .horizontal
             cellItemSize = calendarFrame.size
             layout.itemSize = cellItemSize
             layout.minimumInteritemSpacing = 0
             layout.minimumLineSpacing = 0
             calendarCollectionViewFrame = CGRect(x: 0, y: 0, width: fullFrame.width, height: fullFrame.height)
-        }
-        else if calendarType == CalendarType.SimpleDateSelection {
+        } else if calendarType == .simpleDateSelection {
             layout.sectionInset = UIEdgeInsets(top: 10, left: 0, bottom: 0, right: 0)
             fullFrame = frame
             calendarFrame = CGRect(x: 0, y: 0, width: fullFrame.width, height: frame.height)
-            calendarDirection = .Vertical
-            cellItemSize = CGSize(width: fullFrame.width, height: fullFrame.width*6.0/7.0)
+            calendarDirection = .vertical
+            cellItemSize = CGSize(width: fullFrame.width, height: fullFrame.width * 6.0 / 7.0)
             layout.itemSize = cellItemSize
             layout.minimumInteritemSpacing = 20.0
             layout.minimumLineSpacing = 20.0
-            calendarCollectionViewFrame = CGRect(x: 0, y: self.frame.size.height/13.0, width: fullFrame.width, height: fullFrame.height - self.frame.size.height/13.0)
+            calendarCollectionViewFrame = CGRect(x: 0, y: self.frame.size.height / 13.0, width: fullFrame.width, height: fullFrame.height - self.frame.size.height / 13.0)
         }
         layout.scrollDirection = calendarDirection
         calendarCollectionView = UICollectionView(frame: calendarCollectionViewFrame, collectionViewLayout: layout)
@@ -154,158 +138,137 @@ class CustomizableCalendar: UIView {
         calendarCollectionView.showsVerticalScrollIndicator = false
     }
 
-    required init(coder aDecoder: NSCoder)
-    {
-        super.init(coder: aDecoder)!
-        fatalError("init(coder:) has not been implemented")
+    required init?(coder aDecoder: NSCoder) {
+        super.init(coder: aDecoder)
     }
-    
-    private func customInit()
-    {
-        
-    }
-    
-    //MARK: - Set Up
-    
-    func setEditableStateTo(state: Bool)
-    {
+
+    // MARK: - Set Up
+
+    func setEditableStateTo(_ state: Bool) {
         isEditable = state
         self.calendarCollectionView.reloadData()
     }
-    
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        if calendarType == CalendarType.ElaborateVertical || calendarType == CalendarType.SimpleDateSelection
-        {
-            if calendarCollectionView.layer.mask == nil
-            {
-                let maskLayer: CAGradientLayer = CAGradientLayer()
-                maskLayer.locations = [NSNumber(float: 0.0), NSNumber(float: 0.2), NSNumber(float: 0.8), NSNumber(float: 1.0)]
+
+        // FIX: Guard against repeated setup on every layout pass
+        guard !isSetUp else { return }
+        isSetUp = true
+
+        if calendarType == .elaborateVertical || calendarType == .simpleDateSelection {
+            if calendarCollectionView.layer.mask == nil {
+                let maskLayer = CAGradientLayer()
+                maskLayer.locations = [NSNumber(value: 0.0), NSNumber(value: 0.2), NSNumber(value: 0.8), NSNumber(value: 1.0)]
                 maskLayer.bounds = CGRect(x: 0, y: 0, width: calendarCollectionView.frame.size.width, height: calendarCollectionView.frame.size.height)
                 maskLayer.anchorPoint = CGPoint.zero
                 calendarCollectionView.layer.mask = maskLayer
             }
             scrollViewDidScroll(calendarCollectionView)
         }
-        
+
         if let dataSource = self.dataSource {
             dateFormat = dataSource.dateFormatRequired(self)
             eventsModel.formatEvents(dataSource.eventDetails(self), continuousEvents: dataSource.continuousEvent(self))
         }
-        
+
         if let delegate = self.delegate {
-            let changesMade = monthYearStructure(fromMonth: DateHelper.getDate().month, fromMonthName: monthDictionary[DateHelper.getDate().month]!, fromYear: DateHelper.getDate().year, toMonth: DateHelper.getDate().month, toMonthName: monthDictionary[DateHelper.getDate().month]!, toYear: DateHelper.getDate().year)
+            let currentDate = DateHelper.getDate()
+            let changesMade = MonthYearStructure(fromMonth: currentDate.month, fromMonthName: monthDictionary[currentDate.month]!, fromYear: currentDate.year, toMonth: currentDate.month, toMonthName: monthDictionary[currentDate.month]!, toYear: currentDate.year)
             delegate.calendar(self, monthChange: changesMade)
         }
         setUpCollectionView()
     }
-    
+
     func setUpCollectionView() {
-        
         calendarCollectionView.dataSource = self
         calendarCollectionView.delegate = self
-        calendarCollectionView.backgroundColor = UIColor.clearColor()
+        calendarCollectionView.backgroundColor = UIColor.clear
         let date = DateHelper.getDate()
-        calendarCollectionView.pagingEnabled = false
-        if calendarDirection == .Horizontal {
-            let indexpath = calendarType == CalendarType.CalendarFeed ? NSIndexPath(forItem: 0, inSection: 0) : NSIndexPath(forItem: date.month - 1, inSection: defaultCalendarProperties.presentYearSectionIndex)
-            calendarCollectionView.scrollToItemAtIndexPath(indexpath, atScrollPosition: UICollectionViewScrollPosition.CenteredHorizontally, animated: false)
+        calendarCollectionView.isPagingEnabled = false
+        if calendarDirection == .horizontal {
+            let indexpath = calendarType == .calendarFeed ? IndexPath(item: 0, section: 0) : IndexPath(item: date.month - 1, section: defaultCalendarProperties.presentYearSectionIndex)
+            calendarCollectionView.scrollToItem(at: indexpath, at: .centeredHorizontally, animated: false)
             lastIndexPath = indexpath
             previousPoint = CGPoint(x: calendarFrame.size.width * 2, y: 0.0)
-        }
-        else {
-            let indexpath = calendarType == CalendarType.CalendarFeed ? NSIndexPath(forItem: 0, inSection: 0) : NSIndexPath(forItem: date.month - 1, inSection: defaultCalendarProperties.presentYearSectionIndex)
-            calendarCollectionView.scrollToItemAtIndexPath(indexpath, atScrollPosition: UICollectionViewScrollPosition.CenteredVertically, animated: false)
+        } else {
+            let indexpath = calendarType == .calendarFeed ? IndexPath(item: 0, section: 0) : IndexPath(item: date.month - 1, section: defaultCalendarProperties.presentYearSectionIndex)
+            calendarCollectionView.scrollToItem(at: indexpath, at: .centeredVertically, animated: false)
             lastIndexPath = indexpath
             previousPoint = CGPoint(x: 0.0, y: calendarFrame.size.height * 2)
         }
-        if calendarType == CalendarType.SimpleHorizontal || calendarType == CalendarType.CalendarFeed
-        {
-            calendarCollectionView.pagingEnabled = true
+        if calendarType == .simpleHorizontal || calendarType == .calendarFeed {
+            calendarCollectionView.isPagingEnabled = true
         }
         self.backgroundColor = defaultCalendarProperties.calendarBackgroundColor
-        calendarCollectionView.registerClass(UICollectionViewCell.self, forCellWithReuseIdentifier: calendarMonthCellIdentifier)
-        
+        calendarCollectionView.register(UICollectionViewCell.self, forCellWithReuseIdentifier: calendarMonthCellIdentifier)
+
         for subView in self.subviews {
             subView.removeFromSuperview()
         }
         self.addSubview(calendarCollectionView)
-        if calendarType == CalendarType.ElaborateVertical || calendarType == CalendarType.SimpleDateSelection {
+        if calendarType == .elaborateVertical || calendarType == .simpleDateSelection {
             createLabel(self)
         }
     }
-    
-    func createLabel(viewToAddOn: UIView) {
-        let labelHeight = self.frame.size.height/13.0
-        let labelWidth = self.frame.size.width/7.0
+
+    func createLabel(_ viewToAddOn: UIView) {
+        let labelHeight = self.frame.size.height / 13.0
+        let labelWidth = self.frame.size.width / 7.0
         var dayOfWeek = [UILabel]()
         var weekDays = [String]()
-        if defaultCalendarProperties.dayFormat == .SingleLetter {
+        if defaultCalendarProperties.dayFormat == .singleLetter {
             weekDays = defaultCalendarProperties.singleLetterDays
-        }
-        else {
+        } else {
             weekDays = defaultCalendarProperties.threeLetterDays
         }
         for i in 0...6 {
-            dayOfWeek.append(UILabel(frame: CGRect(x: CGFloat(i) * labelWidth, y: CGFloat(0) , width: labelWidth, height: labelHeight)))
+            dayOfWeek.append(UILabel(frame: CGRect(x: CGFloat(i) * labelWidth, y: CGFloat(0), width: labelWidth, height: labelHeight)))
             dayOfWeek[i].text = weekDays[i]
-            dayOfWeek[i].textAlignment = .Center
+            dayOfWeek[i].textAlignment = .center
             dayOfWeek[i].font = defaultCalendarProperties.dayOfWeekFont
-            dayOfWeek[i].textColor = UIColor.whiteColor()
-            dayOfWeek[i].backgroundColor = UIColor.clearColor()
+            dayOfWeek[i].textColor = UIColor.white
+            dayOfWeek[i].backgroundColor = UIColor.clear
             viewToAddOn.addSubview(dayOfWeek[i])
             viewToAddOn.bringSubviewToFront(dayOfWeek[i])
         }
     }
 
-    private func provideMonths(indexPath: NSIndexPath) -> DateStructure {
-        var dateToReturn: DateStructure
-        if calendarType == CalendarType.CalendarFeed
-        {
-            dateToReturn = DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year + indexPath.section)
+    private func provideMonths(_ indexPath: IndexPath) -> DateStructure {
+        if calendarType == .calendarFeed {
+            return DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year + indexPath.section)
         }
-        else
-        {
-            if indexPath.section == defaultCalendarProperties.presentYearSectionIndex {
-                dateToReturn = DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year)
-            }
-            else if indexPath.section < defaultCalendarProperties.presentYearSectionIndex {
-                dateToReturn = DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year - (10 - indexPath.section))
-            }
-            else {
-                dateToReturn = DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year + (indexPath.section - 10))
-            }
+
+        if indexPath.section == defaultCalendarProperties.presentYearSectionIndex {
+            return DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year)
+        } else if indexPath.section < defaultCalendarProperties.presentYearSectionIndex {
+            return DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year - (10 - indexPath.section))
+        } else {
+            return DateStructure(day: 1, month: indexPath.item + 1, year: DateHelper.getDate().year + (indexPath.section - 10))
         }
-        return dateToReturn
     }
-    
+
     private func getNumberOfSections() -> Int {
-        if calendarType == CalendarType.CalendarFeed
-        {
-            return 11
-        }
-        else
-        {
-            return (defaultCalendarProperties.presentYearSectionIndex * 2) + 1
-        }
+        return calendarType == .calendarFeed ? 11 : (defaultCalendarProperties.presentYearSectionIndex * 2) + 1
     }
-    
 }
 
+// MARK: - UICollectionView DataSource & Delegate
+
 extension CustomizableCalendar: UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout {
-    
-    func numberOfSectionsInCollectionView(collectionView: UICollectionView) -> Int {
+
+    func numberOfSections(in collectionView: UICollectionView) -> Int {
         return getNumberOfSections()
     }
-    
-    func collectionView(collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return 12
     }
-    
-    func collectionView(collectionView: UICollectionView, cellForItemAtIndexPath indexPath: NSIndexPath) -> UICollectionViewCell {
-        let monthCell = calendarCollectionView.dequeueReusableCellWithReuseIdentifier(calendarMonthCellIdentifier, forIndexPath: indexPath)
-        monthCell.backgroundColor = UIColor.clearColor()
-        
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let monthCell = calendarCollectionView.dequeueReusableCell(withReuseIdentifier: calendarMonthCellIdentifier, for: indexPath)
+        monthCell.backgroundColor = UIColor.clear
+
         let monthView = MonthView(
             frame: CGRect(x: 0, y: 0, width: cellItemSize.width, height: cellItemSize.height),
             dateStruct: provideMonths(indexPath),
@@ -317,85 +280,75 @@ extension CustomizableCalendar: UICollectionViewDataSource, UICollectionViewDele
             isEditable: self.isEditable,
             defaultCalendarProperties: self.defaultCalendarProperties
         )
-        let subViews = monthCell.subviews
-        for sVs in subViews {
+        for sVs in monthCell.subviews {
             sVs.removeFromSuperview()
         }
         monthCell.addSubview(monthView)
         return monthCell
     }
-    
-    func collectionView(collectionView: UICollectionView, didSelectItemAtIndexPath indexPath: NSIndexPath) {
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         print("Tapped")
     }
-    
 }
 
+// MARK: - MonthsViewDelegate
 
 extension CustomizableCalendar: MonthsViewDelegate {
-    
+
     func didUpdateEvents() {
         calendarCollectionView.reloadData()
     }
-    
-    func didSelectDate(date: NSDate) {
+
+    func didSelectDate(_ date: Date) {
         if let delegate = delegate {
-            let formatter = NSDateFormatter()
+            let formatter = DateFormatter()
             formatter.dateFormat = self.dateFormat
-            delegate.calendar(self, didSelectDay: date, formattedDateString: formatter.stringFromDate(date))
+            delegate.calendar(self, didSelectDay: date, formattedDateString: formatter.string(from: date))
         }
         calendarCollectionView.reloadData()
     }
-    
 }
 
+// MARK: - UIScrollViewDelegate
+
 extension CustomizableCalendar: UIScrollViewDelegate {
-    
-    func scrollViewDidEndDecelerating(scrollView: UIScrollView) {
-        if calendarType == CalendarType.SimpleHorizontal || calendarType == CalendarType.CalendarFeed
-        {
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        if calendarType == .simpleHorizontal || calendarType == .calendarFeed {
             if let delegate = self.delegate {
                 let presentCenterPoint = calendarCollectionView.contentOffset.addPoint(centerPoint)
-                let indexPath = calendarCollectionView.indexPathForItemAtPoint(presentCenterPoint)
+                let indexPath = calendarCollectionView.indexPathForItem(at: presentCenterPoint)
                 lastIndexPath = indexPath
-                if let indexPath = indexPath
-                {
+                if let indexPath = indexPath {
                     let presentDate = provideMonths(indexPath)
-                    let lastDateStructure = lastMonth == nil ? presentDate : lastMonth!
-                    let changesMade = monthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
+                    let lastDateStructure = lastMonth ?? presentDate
+                    let changesMade = MonthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
                     delegate.calendar(self, monthChange: changesMade)
                     lastMonth = presentDate
                 }
             }
         }
     }
-    
-    func scrollViewDidScroll(scrollView: UIScrollView)
-    {
-        if calendarType == CalendarType.ElaborateVertical || calendarType == CalendarType.SimpleDateSelection
-        {
-            if let _ = scrollView.layer.mask
-            {
-                let outerColor: CGColorRef = UIColor(white: 1.0, alpha: 0.0).CGColor
-                let innerColor: CGColorRef = UIColor(white: 1.0, alpha: 1.0).CGColor
-                var colors: [AnyObject]
-                
-                if scrollView.contentOffset.y + scrollView.contentInset.top <= 0
-                {
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        if calendarType == .elaborateVertical || calendarType == .simpleDateSelection {
+            if scrollView.layer.mask != nil {
+                let outerColor = UIColor(white: 1.0, alpha: 0.0).cgColor
+                let innerColor = UIColor(white: 1.0, alpha: 1.0).cgColor
+                let colors: [Any]
+
+                if scrollView.contentOffset.y + scrollView.contentInset.top <= 0 {
                     colors = [innerColor, innerColor, innerColor, outerColor]
-                }
-                else if scrollView.contentOffset.y + scrollView.frame.size.height >= scrollView.contentSize.height
-                {
+                } else if scrollView.contentOffset.y + scrollView.frame.size.height >= scrollView.contentSize.height {
                     colors = [outerColor, innerColor, innerColor, innerColor]
-                }
-                else
-                {
+                } else {
                     colors = [outerColor, innerColor, innerColor, outerColor]
                 }
-                
+
                 let gradientLayer = scrollView.layer.mask as! CAGradientLayer
                 gradientLayer.colors = colors
-                
+
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
                 scrollView.layer.mask!.position = CGPoint(x: 0, y: scrollView.contentOffset.y)
@@ -403,102 +356,86 @@ extension CustomizableCalendar: UIScrollViewDelegate {
             }
         }
     }
-    
 }
 
+// MARK: - Navigation Actions
+
 extension CustomizableCalendar {
-    
-    func todayButton(sender: AnyObject) {
+
+    func todayButton(_ sender: Any) {
         let date = DateHelper.getDate()
-        let indexPath = calendarType == CalendarType.CalendarFeed ? NSIndexPath(forItem: 0, inSection: 0) : NSIndexPath(forItem: date.month - 1, inSection: defaultCalendarProperties.presentYearSectionIndex)
+        let indexPath = calendarType == .calendarFeed ? IndexPath(item: 0, section: 0) : IndexPath(item: date.month - 1, section: defaultCalendarProperties.presentYearSectionIndex)
         lastIndexPath = indexPath
-        calendarCollectionView.scrollToItemAtIndexPath(indexPath, atScrollPosition: UICollectionViewScrollPosition.CenteredHorizontally, animated: true)
+        calendarCollectionView.scrollToItem(at: indexPath, at: .centeredHorizontally, animated: true)
         if let delegate = self.delegate {
             let presentDate = provideMonths(indexPath)
-            let lastDateStructure = lastMonth == nil ? presentDate : lastMonth!
-            let changesMade = monthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
+            let lastDateStructure = lastMonth ?? presentDate
+            let changesMade = MonthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
             delegate.calendar(self, monthChange: changesMade)
             lastMonth = presentDate
         }
     }
-    
-    func forwardMonthAction(sender: AnyObject) {
+
+    func forwardMonthAction(_ sender: Any) {
         let indexPathToMoveTo = getNextIndexPath(lastIndexPath)
         lastIndexPath = indexPathToMoveTo
-        calendarCollectionView.scrollToItemAtIndexPath(indexPathToMoveTo, atScrollPosition: UICollectionViewScrollPosition.CenteredHorizontally, animated: true)
+        calendarCollectionView.scrollToItem(at: indexPathToMoveTo, at: .centeredHorizontally, animated: true)
         if let delegate = self.delegate {
             let presentDate = provideMonths(indexPathToMoveTo)
-            let lastDateStructure = lastMonth == nil ? presentDate : lastMonth!
-            let changesMade = monthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
+            let lastDateStructure = lastMonth ?? presentDate
+            let changesMade = MonthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
             delegate.calendar(self, monthChange: changesMade)
             lastMonth = presentDate
         }
     }
-    
-    func reverseMonthAction(sender: AnyObject) {
+
+    func reverseMonthAction(_ sender: Any) {
         let indexPathToMoveTo = getPreviousIndexPath(lastIndexPath)
         lastIndexPath = indexPathToMoveTo
-        calendarCollectionView.scrollToItemAtIndexPath(indexPathToMoveTo, atScrollPosition: UICollectionViewScrollPosition.CenteredHorizontally, animated: true)
+        calendarCollectionView.scrollToItem(at: indexPathToMoveTo, at: .centeredHorizontally, animated: true)
         if let delegate = self.delegate {
             let presentDate = provideMonths(indexPathToMoveTo)
-            let lastDateStructure = lastMonth == nil ? presentDate : lastMonth!
-            let changesMade = monthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
+            let lastDateStructure = lastMonth ?? presentDate
+            let changesMade = MonthYearStructure(fromMonth: lastDateStructure.month, fromMonthName: monthDictionary[lastDateStructure.month]!, fromYear: lastDateStructure.year, toMonth: presentDate.month, toMonthName: monthDictionary[presentDate.month]!, toYear: presentDate.year)
             delegate.calendar(self, monthChange: changesMade)
             lastMonth = presentDate
         }
     }
-    
-    func getNextIndexPath(indexPath: NSIndexPath) -> NSIndexPath
-    {
-        let lastSectionIndex = calendarType == CalendarType.CalendarFeed ? 10 : (defaultCalendarProperties.presentYearSectionIndex * 2)
+
+    func getNextIndexPath(_ indexPath: IndexPath) -> IndexPath {
+        let lastSectionIndex = calendarType == .calendarFeed ? 10 : (defaultCalendarProperties.presentYearSectionIndex * 2)
         let lastItemIndex = 11
-        
-        var nextIndexPath = indexPath
-        
-        if indexPath.item + 1 > lastItemIndex
-        {
-            if indexPath.section + 1 <= lastSectionIndex
-            {
-                nextIndexPath = NSIndexPath(forItem: 0, inSection: indexPath.section + 1)
+
+        if indexPath.item + 1 > lastItemIndex {
+            if indexPath.section + 1 <= lastSectionIndex {
+                return IndexPath(item: 0, section: indexPath.section + 1)
             }
+        } else {
+            return IndexPath(item: indexPath.item + 1, section: indexPath.section)
         }
-        else
-        {
-            nextIndexPath = NSIndexPath(forItem: indexPath.item + 1, inSection: indexPath.section)
-        }
-        return nextIndexPath
+        return indexPath
     }
-    
-    func getPreviousIndexPath(indexPath: NSIndexPath) -> NSIndexPath
-    {
+
+    func getPreviousIndexPath(_ indexPath: IndexPath) -> IndexPath {
         let firstSectionIndex = 0
         let firstItemIndex = 0
         let lastItemIndex = 11
-        
-        var previousIndexPath = indexPath
-        
-        if indexPath.item - 1 < firstItemIndex
-        {
-            if indexPath.section - 1 >= firstSectionIndex
-            {
-                previousIndexPath = NSIndexPath(forItem: lastItemIndex, inSection: indexPath.section - 1)
+
+        if indexPath.item - 1 < firstItemIndex {
+            if indexPath.section - 1 >= firstSectionIndex {
+                return IndexPath(item: lastItemIndex, section: indexPath.section - 1)
             }
+        } else {
+            return IndexPath(item: indexPath.item - 1, section: indexPath.section)
         }
-        else
-        {
-            previousIndexPath = NSIndexPath(forItem: indexPath.item - 1, inSection: indexPath.section)
-        }
-        return previousIndexPath
+        return indexPath
     }
-    
-    func savePresentState(sender: AnyObject) -> (removedUnavailability: [NSDate], addedUnavailability: [NSDate]) {
+
+    func savePresentState(_ sender: Any) -> (removedUnavailability: [Date], addedUnavailability: [Date]) {
         return eventsModel.saveEvents()
     }
-    
-    func getPresentState(sender: AnyObject) -> [[[String : Double]]]
-    {
+
+    func getPresentState(_ sender: Any) -> [[[String: Double]]] {
         return eventsModel.saveAllEvents()
     }
-    
 }
-

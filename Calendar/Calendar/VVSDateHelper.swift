@@ -9,31 +9,27 @@
 import UIKit
 
 class DateHelper: NSObject {
-    
-    static func getMaxDays(year: Int, month: Int) -> Int {
-        let numberOfDays : Int
-        switch month {
-        case 1: numberOfDays = 31
-        case 2: numberOfDays = DateHelper.leapCheck(year)
-        case 3: numberOfDays = 31
-        case 4: numberOfDays = 30
-        case 5: numberOfDays = 31
-        case 6: numberOfDays = 30
-        case 7: numberOfDays = 31
-        case 8: numberOfDays = 31
-        case 9: numberOfDays = 30
-        case 10: numberOfDays = 31
-        case 11: numberOfDays = 30
-        case 12: numberOfDays = 31
-        default: numberOfDays = 0
-        }
-        return numberOfDays
-    }
-    
-    static func getMonthString(month: Int, stringType: StringType) -> String {
 
-        var monthString = String()
-        
+    static func getMaxDays(_ year: Int, month: Int) -> Int {
+        switch month {
+        case 1: return 31
+        case 2: return DateHelper.leapCheck(year)
+        case 3: return 31
+        case 4: return 30
+        case 5: return 31
+        case 6: return 30
+        case 7: return 31
+        case 8: return 31
+        case 9: return 30
+        case 10: return 31
+        case 11: return 30
+        case 12: return 31
+        default: return 0
+        }
+    }
+
+    static func getMonthString(_ month: Int, stringType: StringType) -> String {
+        let monthString: String
         switch month {
         case 1: monthString = "January"
         case 2: monthString = "February"
@@ -49,70 +45,51 @@ class DateHelper: NSObject {
         case 12: monthString = "December"
         default: monthString = "Wrong"
         }
-        if stringType == StringType.FullAllButFirstLower {
+        switch stringType {
+        case .FullAllButFirstLower:
             return monthString
+        case .FullAllUpper:
+            return monthString.uppercased()
+        case .ThreeLetterAllButFirstLower:
+            return String(monthString.prefix(3))
+        case .ThreeLetterAllUpper:
+            return String(monthString.prefix(3)).uppercased()
         }
-        else if stringType == StringType.FullAllUpper {
-            return monthString.uppercaseString
-        }
-        else if stringType == StringType.ThreeLetterAllButFirstLower {
-            return monthString.substringToIndex(3)
-        }
-        else {
-            return monthString.substringToIndex(3).uppercaseString
-        }
-        
     }
-    
-    static func leapCheck(year:Int) -> Int {
 
-        if year%4 == 0 {
-            if year%100 == 0 {
-                if year%400 == 0 {
-                    return 29
-                }
-                else {
-                    return 28
-                }
+    static func leapCheck(_ year: Int) -> Int {
+        if year % 4 == 0 {
+            if year % 100 == 0 {
+                return year % 400 == 0 ? 29 : 28
             }
             return 29
         }
-        else {
-            return 28
-        }
+        return 28
     }
-    
+
     static func getDate() -> DateStructure {
-
-        let formatter = NSDateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss ZZZ"
-        let localDateTime = formatter.stringFromDate(NSDate())
-        let date = DateStructure(day: Int(localDateTime.substringWithRange(Range<String.Index>(start: localDateTime.startIndex.advancedBy(8), end: localDateTime.startIndex.advancedBy(10))))!, month: Int(localDateTime.substringWithRange(Range<String.Index>(start: localDateTime.startIndex.advancedBy(5), end: localDateTime.startIndex.advancedBy(7))))!, year: Int(localDateTime.substringWithRange(Range<String.Index>(start: localDateTime.startIndex.advancedBy(0), end: localDateTime.startIndex.advancedBy(4))))!)
-        return date
+        let cal = Foundation.Calendar.current
+        let now = Date()
+        let components = cal.dateComponents([.year, .month, .day], from: now)
+        return DateStructure(day: components.day!, month: components.month!, year: components.year!)
     }
-    
-    static func getDayOfWeek(today: String) -> Int? {
-        let formatter  = NSDateFormatter()
+
+    static func getDayOfWeek(_ today: String) -> Int? {
+        let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        if let todayDate = formatter.dateFromString(today) {
-            let myCalendar = NSCalendar(calendarIdentifier: NSCalendarIdentifierGregorian)!
-            let myComponents = myCalendar.components(.Weekday, fromDate: todayDate)
-            let weekDay = myComponents.weekday
-            return weekDay
-        } else {
-            return nil
+        if let todayDate = formatter.date(from: today) {
+            let myCalendar = Foundation.Calendar(identifier: .gregorian)
+            return myCalendar.component(.weekday, from: todayDate)
         }
-    }
-    
-    static func getDayOfWeek(today: NSDate) -> Int {
-        let myCalendar = NSCalendar(calendarIdentifier: NSCalendarIdentifierGregorian)!
-        let myComponents = myCalendar.components(.Weekday, fromDate: today)
-        let weekDay = myComponents.weekday
-        return weekDay
-    }
-    
-    static func localTimeZoneOffset() -> Int {
-        return NSTimeZone.localTimeZone().secondsFromGMT
+        return nil
     }
 
+    static func getDayOfWeek(_ today: Date) -> Int {
+        let myCalendar = Foundation.Calendar(identifier: .gregorian)
+        return myCalendar.component(.weekday, from: today)
+    }
+
+    static func localTimeZoneOffset() -> Int {
+        return TimeZone.current.secondsFromGMT()
+    }
 }
